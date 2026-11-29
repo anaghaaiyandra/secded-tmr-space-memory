@@ -95,7 +95,7 @@ It checks all 38 Hamming bits.
 | Syndrome | Overall parity check | Meaning | Action |
 |---|---|---|---|
 | 0 | Valid | No error | Return data unchanged |
-| 1–38 | Invalid | Single-bit error at that position | Flip that bit |
+| 1–38 | Invalid | Single-bit error at that position | Flip that bit; set single_err = 1 |
 | 0 | Invalid | Overall parity bit is wrong | Data is still valid; set single_err = 1 |
 | 1–38 | Valid | Two-bit error | Set double_err = 1; do not correct |
 | 39–63 | Any | Impossible for one error | Set double_err = 1; do not correct |
