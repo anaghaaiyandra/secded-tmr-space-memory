@@ -6,7 +6,6 @@
 2. Xilinx/AMD, "Single Error Correction and Double Error Detection (SECDED)," application note.  
    https://docs.amd.com/api/khub/documents/zAw4Jht5U2KgU14jtl39~A/content
 3. 3Blue1Brown — *Hamming Codes and Error Correction*
-4. MIT 18.200 — *Lecture 19: Error-Correcting Codes—Hamming Codes*
 
 ## Additional Reading
 5. M. Y. Hsiao, "A Class of Optimal Minimum Odd-weight-column SEC-DED Codes," *IBM Journal of Research and Development*, vol. 14, no. 4, pp. 395–401, July 1970. DOI: `10.1147/rd.144.0395`  
