@@ -12,7 +12,7 @@ Week 1: Setup and Hamming fundamentals — Days 1–4 complete (Days 5–7 in pr
 
 - Encodes 32-bit data into a 39-bit SECDED codeword
 - Detects and corrects single-bit errors
-- Detects double-bit errors without incorrect correction
+- Does not guarantee detection or correction for three or more flipped bits.
 - Uses a scrubber to prevent single-bit errors from accumulating
 - Uses triple modular redundancy for the control FSM
 
@@ -55,9 +55,9 @@ vvp sim/counter.out
 | Fault Scenario | Trials | Outcome | Rate |
 | :--- | ---: | :--- | ---: |
 | No error (0-bit) | 1,000 | `ok` (data intact) | 100.00% |
-| Single-bit flips (all 39 positions) | 7,800 | `single` (corrected) | 100.00% |
+| Single-bit flips | 200 words × 39 positions = 7,800 trials | `single` (corrected) | 100.00% |
 | Random double-bit flips | 10,000 | `double` (detected, not corrected) | 100.00% |
-| Random triple-bit flips | 10,000 | Miscorrected as `single` / Flagged `double` | 69.28% / 30.72% |
+| Random triple-bit flips | 10,000 | 6,928 misclassified as single and incorrectly corrected; 3,072 classified as double | 69.28% / 30.72% |
 
 ### Week 1 — Tool Flow Smoke Test (`counter`)
 
