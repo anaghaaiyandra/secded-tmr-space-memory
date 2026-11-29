@@ -6,7 +6,7 @@ and triple-modular-redundant control FSM in SystemVerilog.
 
 ## Status
 
-Week 1: Setup and Hamming fundamentals — Days 1–2 complete (Days 3–7 in progress)
+Week 1: Setup and Hamming fundamentals — Days 1–4 complete (Days 5–7 in progress)
 
 ## What this project does
 
@@ -20,18 +20,18 @@ Week 1: Setup and Hamming fundamentals — Days 1–2 complete (Days 3–7 in pr
 
 - `rtl/` — SystemVerilog design files (`counter.sv`)
 - `tb/` — SystemVerilog testbenches (`tb_counter.sv`)
-- `model/` — Independent Python reference model and tests
-- `docs/` — Design notes (`reading_notes.md`), hand calculations (`hamming15_11_worked.pdf`), verification plan, reports
+- `model/` — Independent Python reference model and tests (`hamming.py`, `test_hamming.py`)
+- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`), hand calculations (`hamming15_11_worked.pdf`, `Hamming_codes_39_32_notes.pdf`), verification plan, reports
 - `sim/` — Simulation scripts and waveform evidence (`counter_waveform.png`)
 
 ## Conventions
 
 - **RTL / SystemVerilog:** 0-based bit indexing (e.g., `count[3:0]`, `codeword[38:0]`)
-- **Hamming math / docs:** 1-based bit positions (`1..38` for Hamming bits, `p0` for overall parity)
+- **Hamming math / docs:** 1-based bit positions (`1..38` for Hamming bits, `p0` / `p39` for overall parity)
 
 ## How to run
 
-### Python reference model (Planned)
+### Python reference model
 
 ```bash
 python model/test_hamming.py
@@ -48,6 +48,15 @@ vvp sim/counter.out
 
 ## Results
 
+### Week 1 — Python Golden Model (`model/hamming.py` + `model/test_hamming.py`)
+
+| Fault Scenario | Trials | Outcome | Rate |
+| :--- | ---: | :--- | ---: |
+| No error (0-bit) | 1,000 | `ok` (data intact) | 100.00% |
+| Single-bit flips (all 39 positions) | 7,800 | `single` (corrected) | 100.00% |
+| Random double-bit flips | 10,000 | `double` (detected, not corrected) | 100.00% |
+| Random triple-bit flips | 10,000 | Miscorrected as `single` / Flagged `double` | 69.28% / 30.72% |
+
 ### Week 1 — Tool Flow Smoke Test (`counter`)
 
 - **Status:** `SMOKE TEST PASSED` (`$finish` at `446000 ps`)
@@ -61,14 +70,12 @@ testbench.sv:110: $finish called at 446000 (1ps)
 
 [sim/counter_waveform.png]
 
-### Week 1 — Hamming & SECDED Fundamentals
+### Week 1 — Hamming & SECDED Documentation
 
-- Summarized core SEC/SECDED concepts and hardware trade-offs (Hamming 1950, Hsiao 1970) in `docs/reading_notes.md`
-- Worked a `(15,11)` + `p0` SECDED encode and single-bit error correction example by hand in `docs/hamming15_11_worked.pdf`
+- Summarized core SEC/SECDED concepts and hardware trade-offs (Hamming 1950, Hsiao 1970, MIT 18.200) in `docs/reading_notes.md`
+- Worked `(15,11)` + `p0` SECDED encode and single-bit error correction by hand in `docs/hamming15_11_worked.pdf`
+- Mapped the full `(39,32)` layout, syndrome decision table, and `0x00000001` worked example in `docs/hamming_map.md` and `docs/Hamming_codes_39_32_notes.pdf`
 
 ## References
 
-- `docs/reading_notes.md` — Reading notes (3Blue1Brown, Hamming 1950, MIT 18.200 Lecture 19, Hsiao 1970)
-- `docs/Hamming_15_11_notes_with_workings.pdf` — Hand-worked `(15,11)` + `p0` SECDED example
-- R. W. Hamming (1950), *Error Detecting and Error Correcting Codes*
-- M. Y. Hsiao (1970), *A Class of Optimal Minimum Odd-weight-column SEC-DED Codes*, IBM Journal of Research and Development 14(4), 395–401
+- `docs/reading_notes.
