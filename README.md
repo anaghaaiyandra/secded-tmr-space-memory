@@ -21,7 +21,7 @@ Week 1: Setup and Hamming fundamentals — Days 1–4 complete (Days 5–7 in pr
 - `rtl/` — SystemVerilog design files (`counter.sv`)
 - `tb/` — SystemVerilog testbenches (`tb_counter.sv`)
 - `model/` — Independent Python reference model and tests (`hamming.py`, `test_hamming.py`)
-- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`), hand calculations (`hamming15_11_worked.pdf`, `Hamming_codes_39_32_notes.pdf`), verification plan, reports
+- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`), hand calculations (`Hamming_15_11_notes_with_workings.pdf`, `Hamming_codes_39_32_notes.pdf`), verification plan, reports
 - `sim/` — Simulation scripts and waveform evidence (`counter_waveform.png`)
 
 ## Conventions
@@ -49,6 +49,8 @@ vvp sim/counter.out
 ## Results
 
 ### Week 1 — Python Golden Model (`model/hamming.py` + `model/test_hamming.py`)
+<img width="846" height="108" alt="image" src="https://github.com/user-attachments/assets/076e31ac-4a44-46ed-b68b-c55baae2a409" />
+
 
 | Fault Scenario | Trials | Outcome | Rate |
 | :--- | ---: | :--- | ---: |
