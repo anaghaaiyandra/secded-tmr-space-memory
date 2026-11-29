@@ -20,6 +20,6 @@
 6. **Hsiao vs. standard extended Hamming:** Standard extended Hamming adds a separate overall parity bit, which creates one wide XOR tree across all bits. Hsiao codes instead use minimum odd-weight columns in the parity-check matrix $H$ with balanced row weights—eliminating the separate overall-parity tree, reducing total XOR gates, and equalizing logic depth in hardware.
 
 ## Note on Preparation
-- These study notes were prepared with AI assistance and adapted to the project's chosen `(39,32)` extended Hamming SECDED layout.
+- The study notes for Hamming (39,32) codes were prepared with AI assistance and adapted to the project's chosen `(39,32)` extended Hamming SECDED layout.
 - The `0x00000001` encoding example and position-5 error test (in `docs/hamming_map.md` and `docs/Hamming_codes_39_32_notes.pdf`) are illustrative worked calculations, not examples quoted from the papers above.
 - Hsiao's paper was read as background; a Hsiao parity-check matrix is not implemented in these notes.
