@@ -31,7 +31,7 @@ Week 1: Setup and Hamming fundamentals — Days 1–2 complete (Days 3–7 in pr
 
 ## How to run
 
-### Python reference model
+### Python reference model (Planned)
 
 ```bash
 python model/test_hamming.py
@@ -51,7 +51,7 @@ vvp sim/counter.out
 ### Week 1 — Tool Flow Smoke Test (`counter`)
 
 - **Status:** `SMOKE TEST PASSED` (`$finish` at `446000 ps`)
-- **Verified:** Synchronous reset hold, counting `0`–`15`, wraparound, mid-cycle asynchronous reset, and 20-cycle post-reset count (`count == 4`)
+- **Verified:** Asynchronous reset, counting `0`–`15`, wraparound, mid-cycle asynchronous reset, and 20-cycle post-reset count (`count == 4`)
 
 ```text
 VCD info: dumpfile dump.vcd opened for output.
@@ -69,6 +69,6 @@ testbench.sv:110: $finish called at 446000 (1ps)
 ## References
 
 - `docs/reading_notes.md` — Reading notes (3Blue1Brown, Hamming 1950, MIT 18.200 Lecture 19, Hsiao 1970)
-- `docs/hamming15_11_worked.pdf` — Hand-worked `(15,11)` + `p0` SECDED example
+- `docs/Hamming_15_11_notes_with_workings.pdf` — Hand-worked `(15,11)` + `p0` SECDED example
 - R. W. Hamming (1950), *Error Detecting and Error Correcting Codes*
 - M. Y. Hsiao (1970), *A Class of Optimal Minimum Odd-weight-column SEC-DED Codes*, IBM Journal of Research and Development 14(4), 395–401
