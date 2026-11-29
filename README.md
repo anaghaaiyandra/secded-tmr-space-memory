@@ -80,4 +80,4 @@ testbench.sv:110: $finish called at 446000 (1ps)
 
 ## References
 
-- `docs/reading_notes.
+- `docs/reading_notes.md
