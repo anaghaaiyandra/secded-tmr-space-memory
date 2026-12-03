@@ -24,17 +24,7 @@
 
 ---
 
-## 3. MIT 18.200 — Syndrome Decoding & Error Limits
-- **Syndrome Vector ($s = H \cdot r^T$):**
-  - $s = 0$, overall parity $= 0$ $\rightarrow$ No error (`ok`).
-  - $s \neq 0$, overall parity $= 1$ $\rightarrow$ Single-bit error in Hamming bits `1..38` (correctable).
-  - $s = 0$, overall parity $= 1$ $\rightarrow$ Single-bit error in the overall parity bit `p39` (correctable).
-  - $s \neq 0$, overall parity $= 0$ $\rightarrow$ Double-bit error (`double_err`, uncorrectable).
-- **Triple-Bit & Higher-Order Errors:** Because $d_{\min} = 4$, 3-bit flips can alias onto valid single-bit syndromes and be miscorrected (~69.28% misclassified as `single` in our 10,000-trial `model/test_hamming.py` run), motivating **memory scrubbing** so single-bit upsets do not accumulate into multi-bit errors.
-
----
-
-## 4. Dodd & Massengill (2003) — Single-Event Upset (SEU) Mechanisms *(In Progress — Part 1 Complete)*
+## 3. Dodd & Massengill (2003) — Single-Event Upset (SEU) Mechanisms *(In Progress — Part 1 Complete)*
 **Reference:** P. E. Dodd and L. W. Massengill, ["Basic Mechanisms and Modeling of Single-Event Upset in Digital Microelectronics,"](https://www.semanticscholar.org/paper/Basic-mechanisms-and-modeling-of-single-event-upset-Dodd-Massengill/9b7ddcd5b5816ab62f9b95b24c04e4dc5492953d) *IEEE Transactions on Nuclear Science*, 50(3), pp. 583–602, 2003.
 
 ### Part 1: Physical Mechanisms & Charge Collection *(Completed)*
