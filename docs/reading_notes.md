@@ -1,25 +1,51 @@
-# Week 1 Reading Notes
+# Reading Notes — Error-Correcting Codes & Single-Event Upsets
 
-## Sources & References
-1. R. W. Hamming, "Error Detecting and Error Correcting Codes," *The Bell System Technical Journal*, vol. 29, no. 2, pp. 147–160, April 1950.  
-   https://archive.org/details/bstj29-2-147
-2. Xilinx/AMD, "Single Error Correction and Double Error Detection (SECDED)," application note.  
-   https://docs.amd.com/api/khub/documents/zAw4Jht5U2KgU14jtl39~A/content
-3. 3Blue1Brown — *Hamming Codes and Error Correction*
+## 1. Hamming (1950) — SEC & SECDED Foundations
+**Reference:** R. W. Hamming, ["Error Detecting and Error Correcting Codes,"](https://zoo.cs.yale.edu/classes/cs323/doc/Hamming.pdf) *Bell System Technical Journal*, 29(2), pp. 147–160, 1950.
 
-## Additional Reading
-5. M. Y. Hsiao, "A Class of Optimal Minimum Odd-weight-column SEC-DED Codes," *IBM Journal of Research and Development*, vol. 14, no. 4, pp. 395–401, July 1970. DOI: `10.1147/rd.144.0395`  
-   https://ieeexplore.ieee.org/document/5391627
+- **Minimum Hamming Distance ($d_{\min}$):**
+  - $d_{\min} = 2$: Single-error detection (SED) via a single overall parity bit.
+  - $d_{\min} = 3$: Single-error correction (SEC) — any 1-bit flip stays closer to the original codeword than to any other valid codeword.
+  - $d_{\min} = 4$: Single-error correction, double-error detection (SECDED) — adding an overall parity bit (`p0` / `p39`) distinguishes 1-bit errors (odd overall parity) from 2-bit errors (even overall parity, non-zero syndrome).
+- **Power-of-Two Parity Placement:** Parity bits sit at 1-based positions $1, 2, 4, 8, 16, 32, \dots$ so that the binary syndrome directly equals the 1-based index of a single-bit error.
+- **Project Mapping:** Used directly in our `(39,32)` extended Hamming implementation (`6` Hamming parity bits + `1` overall parity bit = `7` check bits for `32` data bits).
 
-## Key Takeaways
-1. **Power-of-2 parity placement:** Parity bits sit at 1-based positions `1, 2, 4, 8, ...` (`2^k`) so each parity bit has only a single `1` in its binary index. That keeps every parity check independent and lets each parity bit cover all positions sharing that bit in their binary index (e.g., `p1` covers `1, 3, 5, 7, ...`).
-2. **Syndrome decoding:** Recomputing each parity check (`s1, s2, s4, ...`) yields a binary syndrome equal to the 1-based index of a single-bit error, or `0` when no error is present in the Hamming positions.
-3. **Overall parity (`p0` / `p39`) for SECDED:** Plain Hamming is single-error correcting (SEC) only—two bit flips produce a non-zero syndrome and would be miscorrected. Adding an overall parity bit (XOR of all Hamming bits, e.g., positions `1..15` in `(16,11)` or `1..38` in `(39,32)`) separates 1-bit errors (overall parity fails, non-zero syndrome), overall-parity-only flips (overall parity fails, syndrome `= 0`), and 2-bit errors (overall parity passes, non-zero syndrome).
-4. **Triple-bit error limitation:** Three bit flips flip an odd number of bits, so the overall parity check fails just like a 1-bit error. If the resulting syndrome lands within the valid codeword range (e.g., `1..38` in `(39,32)`), the decoder miscorrects.
-5. **Hand-worked `(15,11)` + `p0` check (`docs/Hamming_15_11_notes_with_workings.pdf`):** Encoding data `10110100110` gives parity bits `p1=1, p2=1, p4=0, p8=1` and overall parity `p0=1` (even total parity: ten `1`s). Flipping position `11` (`0` → `1`) causes parity checks `i`, `ii`, and `iv` to fail while `iii` passes, pinpointing and restoring position `11`.
-6. **Hsiao vs. standard extended Hamming:** Standard extended Hamming adds a separate overall parity bit, which creates one wide XOR tree across all bits. Hsiao codes instead use minimum odd-weight columns in the parity-check matrix $H$ with balanced row weights—eliminating the separate overall-parity tree, reducing total XOR gates, and equalizing logic depth in hardware.
+---
 
-## Note on Preparation
-- The study notes for Hamming (39,32) codes were prepared with AI assistance and adapted to the project's chosen `(39,32)` extended Hamming SECDED layout.
-- The `0x00000001` encoding example and position-5 error test (in `docs/hamming_map.md` and `docs/Hamming_codes_39_32_notes.pdf`) are illustrative worked calculations, not examples quoted from the papers above.
-- Hsiao's paper was read as background; a Hsiao parity-check matrix is not implemented in these notes.
+## 2. Hsiao (1970) — Hardware Trade-Offs & Odd-Weight-Column SECDED
+**Reference:** M. Y. Hsiao, ["A Class of Optimal Minimum Odd-Weight-Column SEC-DED Codes,"](https://www.semanticscholar.org/paper/A-class-of-optimal-minimum-odd-weight-column-codes-Hsiao/b79a1ae269ee601f21882eeadd31d62d1b37e3a0) *IBM Journal of Research and Development*, 14(4), pp. 395–401, 1970.
+
+- **Bottleneck in Classical Hamming SECDED:** Classical extended Hamming codes require an all-1s row in the $H$-matrix to compute overall parity, creating a wide XOR tree (38–39 inputs) on the critical path.
+- **Hsiao Optimization:**
+  - Eliminates the separate all-1s row by choosing $H$-matrix columns with **odd weight** (each data bit participates in an odd number of parity checks).
+  - Double-error detection is inferred from the parity of the syndrome bits themselves rather than a dedicated global parity tree.
+  - Minimizing the total number of `1`s in the $H$-matrix balances XOR tree depth across parity equations, reducing gate count and combinational delay.
+- **Design Takeaway:** Classical extended Hamming is simpler to index and verify by hand (used in `rtl/secded_39_32.sv`), while Hsiao codes are preferred in high-speed SRAM/cache pipelines where parity-tree depth limits clock frequency.
+
+---
+
+## 3. MIT 18.200 — Syndrome Decoding & Error Limits
+- **Syndrome Vector ($s = H \cdot r^T$):**
+  - $s = 0$, overall parity $= 0$ $\rightarrow$ No error (`ok`).
+  - $s \neq 0$, overall parity $= 1$ $\rightarrow$ Single-bit error in Hamming bits `1..38` (correctable).
+  - $s = 0$, overall parity $= 1$ $\rightarrow$ Single-bit error in the overall parity bit `p39` (correctable).
+  - $s \neq 0$, overall parity $= 0$ $\rightarrow$ Double-bit error (`double_err`, uncorrectable).
+- **Triple-Bit & Higher-Order Errors:** Because $d_{\min} = 4$, 3-bit flips can alias onto valid single-bit syndromes and be miscorrected (~69.28% misclassified as `single` in our 10,000-trial `model/test_hamming.py` run), motivating **memory scrubbing** so single-bit upsets do not accumulate into multi-bit errors.
+
+---
+
+## 4. Dodd & Massengill (2003) — Single-Event Upset (SEU) Mechanisms *(In Progress — Part 1 Complete)*
+**Reference:** P. E. Dodd and L. W. Massengill, ["Basic Mechanisms and Modeling of Single-Event Upset in Digital Microelectronics,"](https://www.semanticscholar.org/paper/Basic-mechanisms-and-modeling-of-single-event-upset-Dodd-Massengill/9b7ddcd5b5816ab62f9b95b24c04e4dc5492953d) *IEEE Transactions on Nuclear Science*, 50(3), pp. 583–602, 2003.
+
+### Part 1: Physical Mechanisms & Charge Collection *(Completed)*
+- **Ionizing Particle Strike:** A high-energy ion or nuclear recoil passing through silicon generates a dense track of electron-hole pairs along its path.
+- **Charge Collection Phases:**
+  1. **Drift & Funneling:** Electric fields near reverse-biased p-n junctions (such as an off-state MOSFET drain) rapidly sweep carriers, temporarily distorting depletion potential ("field funneling") and extending collection deeper into the substrate.
+  2. **Diffusion:** Remaining carriers diffuse over a longer timescale, contributing a slower tail to the transient current pulse.
+- **Critical Charge ($Q_{\text{crit}}$):** An upset occurs in a storage node (SRAM cell or flip-flop) when the collected charge $Q_{\text{coll}}$ exceeds $Q_{\text{crit}}$, flipping the stored logic state.
+- **Architectural Implication for This Project:**
+  - **Memory Array (SRAM):** Protected against single-bit SEUs by `(39,32)` SECDED encoding/decoding plus periodic **scrubbing** to clear single-bit upsets before a second strike creates an uncorrectable double-bit error.
+  - **Control Logic (FSM):** Storage flip-flops in the controller cannot be protected by data ECC alone, motivating **Triple Modular Redundancy (TMR)** with majority voting.
+
+### Part 2: Technology Scaling & SEU Modeling *(Pending)*
+- *To be completed:* Technology-scaling trends (shrinking $Q_{\text{crit}}$, multi-bit upsets) and circuit/device-level SEU modeling approaches.
