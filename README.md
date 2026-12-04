@@ -4,7 +4,7 @@ Radiation-aware memory design and verification project: a (39,32) SECDED-protect
 
 ## Status
 - **Week 1:** Setup, Python golden model, and Hamming/SECDED math — **Complete**
-- **Week 2:** (39,32) SECDED RTL, protected memory array, background scrubber, and TMR control FSM — **Complete & Verified**
+- **Week 2:** (39,32) SECDED RTL, protected memory array, background scrubber, TMR control FSM, and verification plan — **Complete & Verified**
 
 ## What this project does
 - Encodes 32-bit data into a 39-bit SECDED codeword
@@ -18,7 +18,7 @@ Radiation-aware memory design and verification project: a (39,32) SECDED-protect
 - `rtl/` — SystemVerilog design files (`counter.sv`, `secded_39_32.sv`, `ecc_mem_tmr.sv`)
 - `tb/` — SystemVerilog testbenches (`tb_counter.sv`, `tb_secded.sv`, `tb_ecc_mem_tmr.sv`)
 - `model/` — Independent Python reference model and tests (`hamming.py`, `test_hamming.py`, `secded_ref.py`)
-- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`, `week2_summary.md`), hand calculations (`Hamming_15_11_notes_with_workings.pdf`, `Hamming_codes_39_32_notes.pdf`), verification plan, reports
+- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`), verification & progress docs (`verification_plan.md`, `week2_summary.md`), and hand calculations (`Hamming_15_11_notes_with_workings.pdf`, `Hamming_codes_39_32_notes.pdf`)
 - `sim/` — Simulation scripts and waveform evidence (`counter_waveform.png`, `secded_waveform.png`, `ecc_mem_tmr_waveform.png`)
 
 ## Conventions
@@ -76,7 +76,7 @@ testbench.sv:110: $finish called at 446000 (1ps)
 [sim/counter_waveform.png]
 
 ### Week 1 — Hamming & SECDED Documentation
-- Summarized core SEC/SECDED concepts and hardware trade-offs (Hamming 1950, Hsiao 1970, MIT 18.200) in `docs/reading_notes.md`
+- Summarized core SEC/SECDED concepts and hardware trade-offs (Hamming 1950, Hsiao 1970) in `docs/reading_notes.md`
 - Worked (15,11) + `p0` SECDED encode and single-bit error correction by hand in `docs/Hamming_15_11_notes_with_workings.pdf`
 - Mapped the full (39,32) layout, syndrome decision table, and `0x00000001` worked example in `docs/hamming_map.md` and `docs/Hamming_codes_39_32_notes.pdf`
 
@@ -105,5 +105,14 @@ testbench.sv:233: $finish called at 820000 (1ps)
 ```
 [sim/ecc_mem_tmr_waveform.png]
 
-## References
-- `docs/reading_notes.md`
+## Future Scope
+- **Triplicated Voters:** Replicate `u_voter` into three redundant voters so the voting logic itself is not a single point of failure.
+- **Hsiao Odd-Weight-Column Code:** Replace the classical extended Hamming parity tree with a Hsiao $H$-matrix to reduce XOR depth and improve clock speed.
+- **Bit-Interleaving for Multi-Bit Upsets:** Physically interleave memory array columns so adjacent cell upsets map to separate ECC words.
+- **Error Telemetry & Programmable Scrub Rate:** Add a configurable scrub-interval divider and sticky error counters (`single_err`, `double_err`, `tmr_err`) for health monitoring.
+- **FPGA / ASIC Synthesis Benchmarking:** Synthesize in Vivado or an open-source ASIC flow to quantify LUT/FF/area overhead and $f_{\max}$ against an unprotected baseline memory.
+
+## References & Docs
+- `docs/reading_notes.md` — Literature notes (Hamming 1950, Hsiao 1970, Dodd & Massengill 2003, Lyons & Vanderkulk 1962, XAPP197, Saleh et al. 1990)
+- `docs/verification_plan.md` — Test matrix, pass/fail criteria, and scope
+- `docs/week2_summary.md` — Week 2 RTL and verification summary
