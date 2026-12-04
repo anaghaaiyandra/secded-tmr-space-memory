@@ -3,23 +3,23 @@
 Radiation-aware memory design and verification project: a (39,32) SECDED-protected memory, scrubbing controller, and triple-modular-redundant control FSM in SystemVerilog.
 
 ## Status
-- **Week 1:** Setup and Hamming fundamentals — **Complete**
-- **Week 2:** (39,32) SECDED encoder/decoder RTL & exhaustive verification — **Complete** *(Memory wrapper, scrubbing controller, and TMR FSM in progress)*
+- **Week 1:** Setup, Python golden model, and Hamming/SECDED math — **Complete**
+- **Week 2:** (39,32) SECDED RTL, protected memory array, background scrubber, and TMR control FSM — **Complete & Verified**
 
 ## What this project does
 - Encodes 32-bit data into a 39-bit SECDED codeword
 - Detects and corrects single-bit errors
 - Detects double-bit errors (`double_err = 1`, uncorrectable)
 - Does not guarantee detection or correction for three or more flipped bits
-- Uses a scrubber to prevent single-bit errors from accumulating *(in progress)*
-- Uses triple modular redundancy for the control FSM *(in progress)*
+- Uses a background scrubbing controller (`S_IDLE → S_SCRUB_RD → S_SCRUB_WB`) to repair single-bit upsets before they accumulate
+- Uses triple modular redundancy (`u_fsm_a`, `u_fsm_b`, `u_fsm_c`) with a 2-of-3 majority voter and disagreement flag (`tmr_err`) for the control FSM
 
 ## Repository structure
-- `rtl/` — SystemVerilog design files (`counter.sv`, `secded_39_32.sv`)
-- `tb/` — SystemVerilog testbenches (`tb_counter.sv`, `tb_secded.sv`)
+- `rtl/` — SystemVerilog design files (`counter.sv`, `secded_39_32.sv`, `ecc_mem_tmr.sv`)
+- `tb/` — SystemVerilog testbenches (`tb_counter.sv`, `tb_secded.sv`, `tb_ecc_mem_tmr.sv`)
 - `model/` — Independent Python reference model and tests (`hamming.py`, `test_hamming.py`, `secded_ref.py`)
-- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`), hand calculations (`Hamming_15_11_notes_with_workings.pdf`, `Hamming_codes_39_32_notes.pdf`), verification plan, reports
-- `sim/` — Simulation scripts and waveform evidence (`counter_waveform.png`, `secded_waveform.png`)
+- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`, `week2_summary.md`), hand calculations (`Hamming_15_11_notes_with_workings.pdf`, `Hamming_codes_39_32_notes.pdf`), verification plan, reports
+- `sim/` — Simulation scripts and waveform evidence (`counter_waveform.png`, `secded_waveform.png`, `ecc_mem_tmr_waveform.png`)
 
 ## Conventions
 - **RTL / SystemVerilog:** 0-based bit indexing (e.g., `count[3:0]`, `cw_out[38:0]`)
@@ -46,6 +46,12 @@ vvp sim/counter.out
 ```bash
 iverilog -Wall -g2012 rtl/secded_39_32.sv tb/tb_secded.sv -o sim/secded.out
 vvp sim/secded.out
+```
+
+**SECDED memory + scrubber + TMR FSM**
+```bash
+iverilog -Wall -g2012 rtl/secded_39_32.sv rtl/ecc_mem_tmr.sv tb/tb_ecc_mem_tmr.sv -o sim/ecc_mem_tmr.out
+vvp sim/ecc_mem_tmr.out
 ```
 
 ## Results
@@ -82,6 +88,22 @@ testbench.sv:110: $finish called at 446000 (1ps)
 - **Simulation outcome:** `Total failures: 0` (`ALL TESTS PASSED`, `0s–782s` run in Icarus Verilog 12.0)
 
 [sim/secded_waveform.png]
+
+### Week 2 — SECDED Memory, Scrubber & TMR FSM (`rtl/ecc_mem_tmr.sv` + `tb/tb_ecc_mem_tmr.sv`)
+| Test Case | Stimulus | Verified Outcome |
+| :--- | :--- | :--- |
+| Normal Write / Read | Write & read `32'hDEAD_BEEF` at `addr 2` | `rdata == 32'hDEAD_BEEF`, `rvalid = 1`, `single_err = 0`, `double_err = 0` |
+| 1-Bit Upset + Scrubber | Flip bit 17 in `mem[4]`, enable `scrub_en` | `scrub_fix` pulses; follow-up read returns `32'hCAFE_1234` with `single_err = 0` |
+| 2-Bit Upset Detection | Flip bits 3 & 22 in `mem[9]` | Host read asserts `double_err = 1`, `single_err = 0` |
+| TMR FSM Fault Injection | `force dut.u_fsm_a.state = 2'd1`, then `release` | `tmr_err = 1` during fault, clears on release; follow-up write/read at `addr 7` passes |
+
+```text
+VCD info: dumpfile ecc_mem_tmr.vcd opened for output.
+ECC_MEM_TMR Self-Check Complete | Total failures: 0
+ALL TESTS PASSED
+testbench.sv:233: $finish called at 820000 (1ps)
+```
+[sim/ecc_mem_tmr_waveform.png]
 
 ## References
 - `docs/reading_notes.md`
