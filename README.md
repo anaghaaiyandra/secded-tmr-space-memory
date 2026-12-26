@@ -14,6 +14,35 @@ Radiation-aware memory design and verification project: a (39,32) SECDED-protect
 - Uses a background scrubbing controller (`S_IDLE → S_SCRUB_RD → S_SCRUB_WB`) to repair single-bit upsets before they accumulate
 - Uses triple modular redundancy (`u_fsm_a`, `u_fsm_b`, `u_fsm_c`) with a 2-of-3 majority voter and disagreement flag (`tmr_err`) for the control FSM
 
+## Architecture
+
+```mermaid
+flowchart LR
+    DIN["Write Data (32-bit)"] --> ENC["secded_encoder<br/>(39,32) Hamming SECDED"]
+    ENC -->|"39-bit codeword"| MEM[("Memory Array<br/>(39-bit words)")]
+
+    FSM["ctrl_fsm<br/>Read / Write / Scrub Control"] -->|"addr, we, scrub_en"| MEM
+    FSM -->|"scrub trigger"| DEC
+
+    MEM -->|"39-bit codeword"| DEC["secded_decoder<br/>Syndrome, SEC/DED"]
+    DEC -->|"corrected 32-bit data"| OUT["Read Data (32-bit)"]
+    DEC -->|"sbe / dbe flags"| FLAGS["Error Flags"]
+    DEC -->|"scrubbed writeback"| MEM
+
+    subgraph TMR["TMR Control Path"]
+        direction TB
+        C1["ctrl_fsm #1"]
+        C2["ctrl_fsm #2"]
+        C3["ctrl_fsm #3"]
+        V["tmr_voter<br/>(2-of-3 Majority Vote)"]
+        C1 --> V
+        C2 --> V
+        C3 --> V
+    end
+```
+
+---
+
 ## Repository structure
 - `rtl/` — SystemVerilog design files (`counter.sv`, `secded_39_32.sv`, `ecc_mem_tmr.sv`)
 - `tb/` — SystemVerilog testbenches (`tb_counter.sv`, `tb_secded.sv`, `tb_ecc_mem_tmr.sv`)
