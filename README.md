@@ -44,11 +44,24 @@ flowchart LR
 ---
 
 ## Repository structure
-- `rtl/` — SystemVerilog design files (`counter.sv`, `secded_39_32.sv`, `ecc_mem_tmr.sv`)
-- `tb/` — SystemVerilog testbenches (`tb_counter.sv`, `tb_secded.sv`, `tb_ecc_mem_tmr.sv`)
-- `model/` — Independent Python reference model and tests (`hamming.py`, `test_hamming.py`, `secded_ref.py`)
-- `docs/` — Design notes (`reading_notes.md`, `hamming_map.md`), verification & progress docs (`verification_plan.md`, `week2_summary.md`), and hand calculations (`Hamming_15_11_notes_with_workings.pdf`, `Hamming_codes_39_32_notes.pdf`)
-- `sim/` — Simulation scripts and waveform evidence (`counter_waveform.png`, `secded_waveform.png`, `ecc_mem_tmr_waveform.png`)
+```text
+secded-tmr-space-memory/
+├── rtl/
+│   ├── ecc_mem_tmr.sv      # Top-level module (ctrl_fsm, tmr_voter, SECDED, memory array)
+│   ├── secded_39_32.sv     # Standalone (39,32) SECDED encoder & decoder
+│   └── counter.sv          # Utility counter module
+├── tb/
+│   ├── tb_ecc_mem_tmr.sv   # Top-level testbench with fault injection & scrubbing
+│   ├── tb_secded.sv        # Standalone SECDED testbench
+│   └── tb_counter.sv       # Counter smoke testbench
+├── docs/
+│   ├── hamming_map.md      # Hamming (15,11) and (39,32) bit-mapping notes
+│   └── reading_notes.md    # References on Hamming, Hsiao, SECDED & space reliability
+├── secded_ref.py           # Python golden reference model
+├── synth.ys                # Yosys synthesis script (Lattice iCE40)
+├── yosys_stat.log          # Raw Yosys synthesis output and statistics
+└── README.md
+```
 
 ## Conventions
 - **RTL / SystemVerilog:** 0-based bit indexing (e.g., `count[3:0]`, `cw_out[38:0]`)
@@ -133,6 +146,27 @@ ALL TESTS PASSED
 testbench.sv:233: $finish called at 820000 (1ps)
 ```
 [sim/ecc_mem_tmr_waveform.png]
+
+## Synthesis Utilization (Yosys – Lattice iCE40 Target)
+
+Synthesized `ecc_mem_tmr` using **Yosys 0.72+120** (`synth_ice40 -top ecc_mem_tmr`):
+
+| Metric | Count | Notes |
+|---|---:|---|
+| 4-input LUTs (`SB_LUT4`) | 809 | Combinational logic (SECDED encode/decode, TMR voting, FSM) |
+| Flip-Flops (`SB_DFF*`) | 709 | 707 `SB_DFFER` + 2 `SB_DFFR` (memory array inferred as registers + FSM state) |
+| Carry cells (`SB_CARRY`) | 15 | Address / scrubbing counters |
+| Total primitive cells | 1,533 | Excludes 7 `$scopeinfo` metadata cells (1,540 reported total) |
+| Wires / Wire bits | 773 / 2,523 | Top-level ports: 13 (78 bits) |
+
+*Note: Yosys inferred the internal `mem` array as flip-flop registers (`SB_DFFER`) rather than Block RAM (`SB_RAM40_4K`).*
+
+To reproduce:
+```bash
+yosys -s synth.ys
+```
+
+---
 
 ## Future Scope
 - **Triplicated Voters:** Replicate `u_voter` into three redundant voters so the voting logic itself is not a single point of failure.
