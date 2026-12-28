@@ -1,4 +1,4 @@
 read_verilog -sv rtl/ecc_mem_tmr.sv
 hierarchy -check -top ecc_mem_tmr
-synth_ice40 -noflatten -top ecc_mem_tmr -json ecc_mem_tmr.json
+synth_ice40 -noflatten -top ecc_mem_tmr -json yosys/ecc_mem_tmr.json
 stat
