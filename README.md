@@ -169,11 +169,14 @@ yosys -s synth.ys
 ---
 
 ## Future Scope
+
+- **Synthesis-Safe TMR Hardening:** Add `(* keep *)` / `(* dont_touch *)` attributes on `u_fsm_a`, `u_fsm_b`, and `u_fsm_c` to prevent synthesis optimization (`opt_merge`) from consolidating the triplicated FSM state registers into a single copy, and re-verify the post-synthesis netlist.
 - **Triplicated Voters:** Replicate `u_voter` into three redundant voters so the voting logic itself is not a single point of failure.
 - **Hsiao Odd-Weight-Column Code:** Replace the classical extended Hamming parity tree with a Hsiao $H$-matrix to reduce XOR depth and improve clock speed.
 - **Bit-Interleaving for Multi-Bit Upsets:** Physically interleave memory array columns so adjacent cell upsets map to separate ECC words.
 - **Error Telemetry & Programmable Scrub Rate:** Add a configurable scrub-interval divider and sticky error counters (`single_err`, `double_err`, `tmr_err`) for health monitoring.
-- **FPGA / ASIC Synthesis Benchmarking:** Synthesize in Vivado or an open-source ASIC flow to quantify LUT/FF/area overhead and $f_{\max}$ against an unprotected baseline memory.
+- **Baseline & Timing Benchmarking:** Synthesize an unprotected baseline memory alongside `ecc_mem_tmr` (and run `nextpnr` / Vivado / OpenLane) to quantify exact LUT/FF/area overhead and $f_{\max}$ impact.
+
 
 ## References & Docs
 - `docs/reading_notes.md` — Literature notes (Hamming 1950, Hsiao 1970, Dodd & Massengill 2003, Lyons & Vanderkulk 1962, XAPP197, Saleh et al. 1990)
