@@ -147,25 +147,25 @@ testbench.sv:233: $finish called at 820000 (1ps)
 ```
 [sim/ecc_mem_tmr_waveform.png]
 
-## Synthesis Utilization (Yosys – Lattice iCE40 Target)
+## Synthesis & Place-and-Route (Yosys + nextpnr-ice40)
 
-Synthesized `ecc_mem_tmr` using **Yosys 0.72+120** (`synth_ice40 -top ecc_mem_tmr`):
+Synthesized `ecc_mem_tmr` using **Yosys 0.72+120** and placed & routed for **Lattice iCE40 HX8K (`ct256`)** using **`nextpnr-ice40`**:
 
-| Metric | Count | Notes |
-|---|---:|---|
-| 4-input LUTs (`SB_LUT4`) | 809 | Combinational logic (SECDED encode/decode, TMR voting, FSM) |
-| Flip-Flops (`SB_DFF*`) | 709 | 707 `SB_DFFER` + 2 `SB_DFFR` (memory array inferred as registers + FSM state) |
-| Carry cells (`SB_CARRY`) | 15 | Address / scrubbing counters |
-| Total primitive cells | 1,533 | Excludes 7 `$scopeinfo` metadata cells (1,540 reported total) |
-| Wires / Wire bits | 773 / 2,523 | Top-level ports: 13 (78 bits) |
+| Configuration | `SB_LUT4` | `SB_DFFER` | `SB_DFFR` | `SB_CARRY` | Notes |
+|---|---:|---:|---:|---:|---|
+| Flattened (`synth_ice40`) | 809 | 707 | 2 | 15 | `opt_merge` removed 712 duplicate cells across flattened hierarchy |
+| Hierarchy preserved (`-noflatten`) | 1,202 | 707 | 2 | 14 | Prevented cross-module LUT sharing (`3 × ctrl_fsm` preserved as submodules) |
 
-*Note: Yosys inferred the internal `mem` array as flip-flop registers (`SB_DFFER`) rather than Block RAM (`SB_RAM40_4K`).*
+**Place-and-Route Timing (`nextpnr-ice40 --hx8k --package ct256`):**
+- **Max clock frequency ($f_{\max}$):** **44.41 MHz** *(PASS at 12.00 MHz target)*
+- **Logic cells used:** 1,871 / 7,680 LCs (`ICESTORM_LC`), 0 Block RAMs (`mem` inferred as registers)
+- **I/O ports:** 78 / 206 (`SB_IO`) *(requires `ct256` package; exceeded 39-pin `sg48` UP5K limit)*
 
 To reproduce:
 ```bash
-yosys -s synth.ys
+yosys -s yosys/synth.ys
+nextpnr-ice40 --hx8k --package ct256 --json yosys/ecc_mem_tmr.json --asc yosys/ecc_mem_tmr.asc
 ```
-
 ---
 
 ## Future Scope
