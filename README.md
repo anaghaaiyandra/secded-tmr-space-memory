@@ -44,22 +44,29 @@ flowchart LR
 ---
 
 ## Repository structure
+
 ```text
 secded-tmr-space-memory/
 ├── rtl/
-│   ├── ecc_mem_tmr.sv      # Top-level module (ctrl_fsm, tmr_voter, SECDED, memory array)
-│   ├── secded_39_32.sv     # Standalone (39,32) SECDED encoder & decoder
-│   └── counter.sv          # Utility counter module
+│   ├── ecc_mem_tmr.sv             # Top-level module (ctrl_fsm, tmr_voter, SECDED, memory array)
+│   ├── secded_39_32.sv            # Standalone (39,32) SECDED encoder & decoder
+│   └── counter.sv                 # Utility counter module
 ├── tb/
-│   ├── tb_ecc_mem_tmr.sv   # Top-level testbench with fault injection & scrubbing
-│   ├── tb_secded.sv        # Standalone SECDED testbench
-│   └── tb_counter.sv       # Counter smoke testbench
+│   ├── tb_ecc_mem_tmr.sv          # Top-level testbench with fault injection & scrubbing
+│   ├── tb_secded.sv               # Standalone SECDED testbench
+│   └── tb_counter.sv              # Counter smoke testbench
 ├── docs/
-│   ├── hamming_map.md      # Hamming (15,11) and (39,32) bit-mapping notes
-│   └── reading_notes.md    # References on Hamming, Hsiao, SECDED & space reliability
-├── secded_ref.py           # Python golden reference model
-├── synth.ys                # Yosys synthesis script (Lattice iCE40)
-├── yosys_stat.log          # Raw Yosys synthesis output and statistics
+│   ├── hamming_map.md             # Hamming (15,11) and (39,32) bit-mapping notes
+│   └── reading_notes.md           # References on Hamming, Hsiao, SECDED & space reliability
+├── yosys/
+│   ├── basics.md                  # Notes on Yosys synthesis flow & commands
+│   ├── synth.ys                   # Yosys synthesis script (-noflatten, Lattice iCE40)
+│   ├── yosys_stat_tmr_hardened.log# Hierarchy-preserved synthesis stats & log
+│   ├── ecc_mem_tmr.json           # Synthesized netlist (input to nextpnr-ice40)
+│   ├── ecc_mem_tmr.asc            # Place-and-route bitstream config (HX8K ct256)
+│   └── pnr.log                    # nextpnr-ice40 utilization & timing log (44.41 MHz)
+├── secded_ref.py                  # Python golden reference model
+├── yosys_stat.log                 # Baseline flattened Yosys synthesis log
 └── README.md
 ```
 
