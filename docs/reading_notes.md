@@ -55,3 +55,35 @@
 ### Saleh, Serrano & Patel (1990) — Memory Scrubbing Reliability
 **Reference:** A. M. Saleh, J. J. Serrano, and J. H. Patel, ["Reliability of Scrubbing Recovery-Techniques for Memory Systems,"](https://www.semanticscholar.org/paper/22ff6bcb993880d6ea958d6d3d27d0189e702bd6) *IEEE Transactions on Reliability*, 39(1), pp. 114–122, Apr. 1990.
 - **Why it applies:** Models how periodic background scrubbing (`S_IDLE → S_SCRUB_RD → S_SCRUB_WB`) improves Mean Time To Failure (MTTF) in ECC-protected memories exposed to transient bit flips.
+
+---
+
+## Yosys Synthesis & Post-Synthesis TMR Notes
+
+### 1. Why Synthesis Optimizes Away Manual TMR (`opt_merge`)
+In Yosys, the `opt` macro invokes `opt_expr`, `opt_merge`, `opt_muxtree`, `opt_reduce`, `opt_dff`, and `opt_clean`. Specifically, `opt_merge` identifies cells with identical types and identical input signals and merges them into a single cell to save area.
+
+**Observation in this repo (`yosys_stat.log`):**
+- Target: Lattice iCE40 (`synth_ice40 -top ecc_mem_tmr`), Yosys 0.72+120
+- Result: **809 `SB_LUT4`**, **709 `SB_DFF*`** (707 `SB_DFFER` + 2 `SB_DFFR`), **15 `SB_CARRY`**, 0 errors, 0 latches, 0 logic loops
+- During `OPT_MERGE` (step `3.39.3`), Yosys removed **712 duplicate cells**, collapsing the three triplicated 2-bit `ctrl_fsm` state registers (`u_fsm_a`, `u_fsm_b`, `u_fsm_c`) down into a **single 2-bit FSM** (`2 SB_DFFR` instead of `6`).
+- Meanwhile, `WREDUCE` trimmed the 9-bit `tmr_voter` bus down to 7 active bits because the upper 2 bits were unused.
+- The `16 × 39`-bit `mem` array mapped to **624 `SB_DFFER`** flip-flops instead of Block RAM (`SB_RAM40_4K`).
+
+**Takeaway:** Writing TMR in RTL guarantees *functional* redundancy in simulation, not *physical* redundancy after synthesis. Every fault-tolerant design must be audited at the post-synthesis netlist level.
+
+### 2. Preventing Redundancy Removal (`keep` vs. `dont_touch`)
+- **`KEEP` (synthesis-only):** Tells the synthesis tool not to optimize away a specific net or register during synthesis, but is not guaranteed to persist into place-and-route.
+- **`DONT_TOUCH` (synthesis + implementation):** Preserves hierarchy, nets, and registers through both synthesis and place-and-route so neither tool merges redundant TMR branches.
+- **Commercial vs. Open-Source Flows:** Commercial rad-hard flows (e.g., Synplify with `syn_radhardlevel="tmr"`) automate TMR insertion and protection. In open-source Yosys, you either apply `(* keep *)` attributes in RTLIL/SystemVerilog or insert TMR *after* optimization passes (e.g., research efforts like **TaMaRa**).
+
+### 3. Why Memory Array Inferred as Registers Instead of BRAM
+- The `mem` array (`16 × 39` bits = 624 bits) has an asynchronous reset (`rst_n`) on the same `always_ff` block in `ecc_mem_tmr.sv`.
+- Most FPGA Block RAM primitives (like iCE40 `SB_RAM40_4K`) do **not** support async reset on the memory array itself, so Yosys cleanly falls back to `SB_DFFER` flip-flops (`Warning: Replacing memory \mem with list of registers`).
+
+### 4. References Added
+- YosysHQ Documentation — *Optimization passes (`opt`, `opt_merge`)*: https://yosyshq.readthedocs.io/projects/yosys/en/stable/using_yosys/synthesis/opt.html
+- Mel Young, YosysHQ Blog (Jul 2025) — *TaMaRa: Towards a Triple Modular Redundancy Pass for Yosys*: https://blog.yosyshq.com/p/tamara-towards-a-triple-modular-redundancy-pass-for-yosys/
+- AMD/Xilinx UG949 — *Synthesis Attributes: `KEEP` and `DONT_TOUCH`*: https://docs.amd.com/r/en-US/ug949-vivado-design-methodology/KEEP-and-DONT_TOUCH
+- R. Giordano, S. Perrella, D. Barbieri (2018) — *Radiation-Tolerant, High-Speed Serial Link Design with SRAM-Based FPGAs*, arXiv:1806.10677
+- DLR (2019) — *Radiation Tolerant Electronics* (Special Issue compilation covering ECC, TMR, and scrubbing on FPGAs): https://elib.dlr.de/129456/1/Radiation%20Tolerant%20Electronics.pdf
