@@ -1,4 +1,0 @@
-read_verilog -sv rtl/ecc_mem_tmr.sv
-hierarchy -check -top ecc_mem_tmr
-synth_ice40 -top ecc_mem_tmr
-stat
